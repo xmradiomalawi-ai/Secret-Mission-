@@ -151,6 +151,7 @@
       font-size: 0.9rem;
       color: #b91c1c;
       padding: 16px 0;
+      overflow-wrap: anywhere;
     }
 
     .modal-backdrop {
@@ -246,7 +247,8 @@
   <script>
     const SUPABASE_URL = "https://aqyypmswkyffnpsmqfwm.supabase.co";
 
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImFxeXlwbXN3a3lmZm5wc21xZndtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNDQ1MDUsImV4cCI6MjA5ODkyMDUwNX0.-0BF0z0l2aLF4nLc5qUWlAV7ypfwlGnMAtnX3--rEKo";
+    // This is the exact anon key from your original index.html.
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFxeXlwbXN3a3lmZm5wc21xZndtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNDQ1MDUsImV4cCI6MjA5ODkyMDUwNX0.-0BF0z0l2aLF4nLc5qUWlAV7ypfwlGnMAtnX3--rEKo";
 
     const WORKER_BASE_URL = "https://paychangu-webhook.xmradiomalawi.workers.dev";
     const STREAM_ENDPOINT = `${WORKER_BASE_URL}/stream`;
@@ -453,7 +455,7 @@
         const lib = window.supabase || window.supabaseJS;
 
         if (!lib) {
-          throw new Error("Supabase SDK failed to load.");
+          throw new Error("Supabase SDK failed to load. Check the internet connection.");
         }
 
         supabaseClient = lib.createClient(
@@ -465,7 +467,18 @@
           .from("movies")
           .select('id, title, "Genre", thumbnail_url, rent_price, "Language", "Trailer"');
 
-        if (error) throw error;
+        if (error) {
+          console.error("Supabase database error:", error);
+          console.error("Error code:", error.code);
+          console.error("Error details:", error.details);
+          console.error("Error hint:", error.hint);
+
+          throw new Error(
+            error.message +
+            (error.hint ? " — " + error.hint : "") +
+            (error.code ? " (Code: " + error.code + ")" : "")
+          );
+        }
 
         moviesCache = data || [];
 
@@ -516,7 +529,7 @@
 
         grid.innerHTML = `
           <li class="error-text">
-            Could not load movies. Check Supabase public read policy on movies.
+            Could not load movies: ${escapeHtml(err.message || "Unknown error")}
           </li>
         `;
       }
