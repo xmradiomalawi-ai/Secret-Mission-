@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BT VIDEO — Rent Malawian Movies</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.44.0/dist/umd/supabase.js"></script>
+
   <style>
     * {
       box-sizing: border-box;
@@ -124,12 +125,7 @@
       cursor: pointer;
     }
 
-    .btn-rent-usd {
-      background-color: #16a34a;
-      color: #ffffff;
-    }
-
-    .btn-rent-mwk {
+    .btn-rent {
       background-color: #111827;
       color: #ffffff;
     }
@@ -221,6 +217,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="container">
     <header class="header">
@@ -240,6 +237,7 @@
         <h2 id="stream-modal-title" class="modal-title">Now Playing</h2>
         <button type="button" class="close-btn" onclick="closeStreamModal()">Close</button>
       </div>
+
       <video id="stream-player" class="modal-video" controls playsinline></video>
       <p id="stream-status" class="modal-status">Verifying payment...</p>
     </div>
@@ -247,7 +245,8 @@
 
   <script>
     const SUPABASE_URL = "https://aqyypmswkyffnpsmqfwm.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFxeXlwbXN3a3lmZm5wc21xZndtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNDQ1MDUsImV4cCI6MjA5ODkyMDUwNX0.-0BF0z0l2aLF4nLc5qUWlAV7ypfwlGnMAtnX3--rEKo";
+
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImFxeXlwbXN3a3lmZm5wc21xZndtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNDQ1MDUsImV4cCI6MjA5ODkyMDUwNX0.-0BF0z0l2aLF4nLc5qUWlAV7ypfwlGnMAtnX3--rEKo";
 
     const WORKER_BASE_URL = "https://paychangu-webhook.xmradiomalawi.workers.dev";
     const STREAM_ENDPOINT = `${WORKER_BASE_URL}/stream`;
@@ -264,26 +263,20 @@
         .replace(/"/g, "&quot;");
     }
 
-    function formatUsdButton(price) {
+    function formatRentButton(price) {
       if (price === null || price === undefined || price === "") {
-        return "RENT USD";
+        return "RENT MOVIE";
       }
-      const num = Number(price);
-      if (!Number.isNaN(num)) {
-        return `RENT USD : $${num.toFixed(2)}`;
-      }
-      return `RENT USD : ${escapeHtml(price)}`;
-    }
 
-    function formatMwkButton(price) {
-      if (price === null || price === undefined || price === "") {
-        return "RENT MWK";
-      }
       const num = Number(price);
+
       if (!Number.isNaN(num)) {
-        return `RENT MWK : K${num.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        return `RENT MOVIE : K${num.toLocaleString("en-US", {
+          maximumFractionDigits: 0
+        })}`;
       }
-      return `RENT MWK : ${escapeHtml(price)}`;
+
+      return `RENT MOVIE : K${escapeHtml(price)}`;
     }
 
     async function startTestCheckout(movieId) {
@@ -305,25 +298,29 @@
 
         const responseText = await response.text();
 
-console.log("Worker response status:", response.status);
-console.log("Worker response:", responseText);
+        console.log("Worker response status:", response.status);
+        console.log("Worker response:", responseText);
 
-let result;
+        let result;
 
-try {
-  result = JSON.parse(responseText);
-} catch (error) {
-  throw new Error("The Worker returned an unexpected response: " + responseText);
-}
+        try {
+          result = JSON.parse(responseText);
+        } catch (error) {
+          throw new Error("The Worker returned an unexpected response: " + responseText);
+        }
 
-if (!response.ok || !result.checkout_url) {
-  throw new Error(result.error || result.message || "Could not start the test payment.");
-}
+        if (!response.ok || !result.checkout_url) {
+          throw new Error(
+            result.error ||
+            result.message ||
+            "Could not start the payment."
+          );
+        }
 
         window.location.href = result.checkout_url;
 
       } catch (error) {
-        console.error("Test checkout error:", error);
+        console.error("Checkout error:", error);
         alert(error.message || "Unable to start payment. Please try again.");
       }
     }
@@ -340,26 +337,37 @@ if (!response.ok || !result.checkout_url) {
         const title = escapeHtml(movie.title || "Untitled");
         const genre = escapeHtml(movie.Genre || "");
         const language = escapeHtml(movie.Language || "");
+
         const metaText = [genre, language].filter(Boolean).join(" • ") || "Film";
 
-        const usdLabel = formatUsdButton(movie.rent_price);
-        const mwkLabel = formatMwkButton(movie.rent_price_mwk);
+        const rentLabel = formatRentButton(movie.rent_price);
 
-        const hasThumb = Boolean(movie.thumbnail_url && String(movie.thumbnail_url).trim());
-        const thumbUrl = hasThumb ? escapeHtml(String(movie.thumbnail_url).trim()) : "";
+        const hasThumb = Boolean(
+          movie.thumbnail_url &&
+          String(movie.thumbnail_url).trim()
+        );
 
-        const usdButton = movie.paychangu_link
-          ? `<a href="${escapeHtml(movie.paychangu_link)}" target="_blank" rel="noopener noreferrer" class="action-btn btn-rent-usd">${usdLabel}</a>`
-          : `<span class="action-btn btn-disabled">${usdLabel}</span>`;
+        const thumbUrl = hasThumb
+          ? escapeHtml(String(movie.thumbnail_url).trim())
+          : "";
 
-        const hasMwkPrice = Number(movie.rent_price_mwk) > 0;
+        const hasRentPrice = Number(movie.rent_price) > 0;
 
-        const mwkButton = movie.id && hasMwkPrice
-          ? `<button type="button" onclick="startTestCheckout('${escapeHtml(movie.id)}')" class="action-btn btn-rent-mwk">${mwkLabel}</button>`
-          : `<span class="action-btn btn-disabled">${mwkLabel}</span>`;
+        const rentButton = movie.id && hasRentPrice
+          ? `<button
+                type="button"
+                onclick="startTestCheckout('${escapeHtml(movie.id)}')"
+                class="action-btn btn-rent"
+             >${rentLabel}</button>`
+          : `<span class="action-btn btn-disabled">${rentLabel}</span>`;
 
         const trailerButton = movie.Trailer
-          ? `<a href="${escapeHtml(movie.Trailer)}" target="_blank" rel="noopener noreferrer" class="action-btn btn-trailer">&#9654; Trailer</a>`
+          ? `<a
+                href="${escapeHtml(movie.Trailer)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="action-btn btn-trailer"
+             >&#9654; Trailer</a>`
           : `<span class="action-btn btn-disabled">&#9654; Trailer</span>`;
 
         return `
@@ -367,16 +375,23 @@ if (!response.ok || !result.checkout_url) {
             <div>
               <div class="poster-frame">
                 ${hasThumb
-                  ? `<img src="${thumbUrl}" alt="${title}" class="poster-img" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div class="poster-fallback" style="display:none;">${title}</div>`
+                  ? `<img
+                       src="${thumbUrl}"
+                       alt="${title}"
+                       class="poster-img"
+                       loading="lazy"
+                       onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                     /><div class="poster-fallback" style="display:none;">${title}</div>`
                   : `<div class="poster-fallback">${title}</div>`
                 }
               </div>
+
               <h2 class="movie-title">${title}</h2>
               <p class="movie-meta">${metaText}</p>
             </div>
+
             <div class="card-actions">
-              ${usdButton}
-              ${mwkButton}
+              ${rentButton}
               ${trailerButton}
             </div>
           </li>
@@ -387,12 +402,14 @@ if (!response.ok || !result.checkout_url) {
     function openStreamModal(movie, txRef, paymentMode = "live") {
       if (!movie || !txRef) return;
 
-      document.getElementById("stream-modal-title").textContent = movie.title || "Now Playing";
+      document.getElementById("stream-modal-title").textContent =
+        movie.title || "Now Playing";
 
       const statusEl = document.getElementById("stream-status");
       const player = document.getElementById("stream-player");
 
       const streamUrl = new URL(STREAM_ENDPOINT);
+
       streamUrl.searchParams.set("movie_id", movie.id);
       streamUrl.searchParams.set("tx_ref", txRef);
 
@@ -400,7 +417,8 @@ if (!response.ok || !result.checkout_url) {
         streamUrl.searchParams.set("payment_mode", "test");
       }
 
-      statusEl.textContent = "Verifying payment and loading stream...";
+      statusEl.textContent = "Verifying payment and loading stream.";
+
       player.src = streamUrl.toString();
       player.load();
 
@@ -413,15 +431,18 @@ if (!response.ok || !result.checkout_url) {
       });
 
       player.addEventListener("error", () => {
-        statusEl.textContent = "Unable to load the film. Payment verification may have failed.";
+        statusEl.textContent =
+          "Unable to load the film. Payment verification may have failed.";
       }, { once: true });
     }
 
     function closeStreamModal() {
       const player = document.getElementById("stream-player");
+
       player.pause();
       player.removeAttribute("src");
       player.load();
+
       document.getElementById("stream-modal").classList.remove("open");
     }
 
@@ -430,34 +451,59 @@ if (!response.ok || !result.checkout_url) {
 
       try {
         const lib = window.supabase || window.supabaseJS;
-        if (!lib) throw new Error("Supabase SDK failed to load.");
 
-        supabaseClient = lib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        if (!lib) {
+          throw new Error("Supabase SDK failed to load.");
+        }
+
+        supabaseClient = lib.createClient(
+          SUPABASE_URL,
+          SUPABASE_ANON_KEY
+        );
 
         const { data, error } = await supabaseClient
           .from("movies")
-          .select('id, title, "Genre", thumbnail_url, video_url, rent_price, rent_price_mwk, "Language", "Trailer", paychangu_link, paychangu_link_mwk');
+          .select('id, title, "Genre", thumbnail_url, rent_price, "Language", "Trailer"');
 
         if (error) throw error;
 
         moviesCache = data || [];
+
         renderMovies(moviesCache);
 
         const params = new URLSearchParams(window.location.search);
 
-        const returnTxRef = params.get("tx_ref") || params.get("reference");
-        const returnMovieId = params.get("movie_id") || params.get("key");
-        const paymentMode = params.get("payment_mode") || "live";
-        const returnStatus = (params.get("status") || "").toLowerCase();
+        const returnTxRef =
+          params.get("tx_ref") ||
+          params.get("reference");
 
-        if (paymentMode === "test" && returnStatus && !["success", "successful"].includes(returnStatus)) {
+        const returnMovieId =
+          params.get("movie_id") ||
+          params.get("key");
+
+        const paymentMode =
+          params.get("payment_mode") ||
+          "live";
+
+        const returnStatus =
+          (params.get("status") || "").toLowerCase();
+
+        if (
+          paymentMode === "test" &&
+          returnStatus &&
+          !["success", "successful"].includes(returnStatus)
+        ) {
           alert("The test payment was not completed. No film has been unlocked.");
           return;
         }
 
         if (returnTxRef && moviesCache.length > 0) {
           const matched = returnMovieId
-            ? moviesCache.find((m) => String(m.id) === String(returnMovieId) || String(m.title) === String(returnMovieId))
+            ? moviesCache.find(
+                (m) =>
+                  String(m.id) === String(returnMovieId) ||
+                  String(m.title) === String(returnMovieId)
+              )
             : moviesCache[0];
 
           if (matched) {
@@ -467,7 +513,12 @@ if (!response.ok || !result.checkout_url) {
 
       } catch (err) {
         console.error("Failed to load movies:", err);
-        grid.innerHTML = `<li class="error-text">Could not load movies. Check Supabase public read policy on movies.</li>`;
+
+        grid.innerHTML = `
+          <li class="error-text">
+            Could not load movies. Check Supabase public read policy on movies.
+          </li>
+        `;
       }
     }
 
@@ -475,3 +526,4 @@ if (!response.ok || !result.checkout_url) {
   </script>
 </body>
 </html>
+```
