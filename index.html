@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -214,6 +215,12 @@
       margin: 0;
       font-size: 0.8rem;
       color: #4b5563;
+      line-height: 1.5;
+    }
+
+    .retry-btn {
+      display: none;
+      margin-top: 12px;
     }
   </style>
 </head>
@@ -238,8 +245,26 @@
         <button type="button" class="close-btn" onclick="closeStreamModal()">Close</button>
       </div>
 
-      <video id="stream-player" class="modal-video" controls playsinline></video>
-      <p id="stream-status" class="modal-status">Verifying payment...</p>
+      <video
+        id="stream-player"
+        class="modal-video"
+        controls
+        playsinline
+        preload="metadata"
+      ></video>
+
+      <p id="stream-status" class="modal-status" aria-live="polite">
+        Verifying payment...
+      </p>
+
+      <button
+        type="button"
+        id="stream-retry"
+        class="close-btn retry-btn"
+        onclick="retryStream()"
+      >
+        Retry loading
+      </button>
     </div>
   </div>
 
@@ -255,6 +280,7 @@
 
     let supabaseClient = null;
     let moviesCache = [];
+    let currentStreamUrl = null;
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -400,6 +426,34 @@
       }).join("");
     }
 
+    // ==========================================
+    // VIDEO STREAMING AND CUSTOMER EXPERIENCE
+    // ==========================================
+
+    function loadStreamSource() {
+      const player = document.getElementById("stream-player");
+      const statusEl = document.getElementById("stream-status");
+      const retryBtn = document.getElementById("stream-retry");
+
+      if (!currentStreamUrl) return;
+
+      retryBtn.style.display = "none";
+      statusEl.textContent = "Connecting to the video server...";
+
+      player.src = currentStreamUrl;
+      player.load();
+
+      player.play().catch((error) => {
+        if (error.name === "NotAllowedError") {
+          statusEl.textContent =
+            "Your film is ready. Press play to start watching.";
+        } else if (error.name !== "AbortError") {
+          statusEl.textContent =
+            "Waiting for video data. Please wait or try again.";
+        }
+      });
+    }
+
     function openStreamModal(movie, txRef, paymentMode = "live") {
       if (!movie || !txRef) return;
 
@@ -407,7 +461,6 @@
         movie.title || "Now Playing";
 
       const statusEl = document.getElementById("stream-status");
-      const player = document.getElementById("stream-player");
 
       const streamUrl = new URL(STREAM_ENDPOINT);
 
@@ -418,23 +471,17 @@
         streamUrl.searchParams.set("payment_mode", "test");
       }
 
-      statusEl.textContent = "Verifying payment and loading stream.";
+      currentStreamUrl = streamUrl.toString();
 
-      player.src = streamUrl.toString();
-      player.load();
+      statusEl.textContent = "Connecting to the video server.";
 
       document.getElementById("stream-modal").classList.add("open");
 
-      player.play().then(() => {
-        statusEl.textContent = "Playing stream.";
-      }).catch(() => {
-        statusEl.textContent = "Stream ready — press play to start.";
-      });
+      loadStreamSource();
+    }
 
-      player.addEventListener("error", () => {
-        statusEl.textContent =
-          "Unable to load the film. Payment verification may have failed.";
-      }, { once: true });
+    function retryStream() {
+      loadStreamSource();
     }
 
     function closeStreamModal() {
@@ -444,8 +491,79 @@
       player.removeAttribute("src");
       player.load();
 
+      currentStreamUrl = null;
+
+      document.getElementById("stream-retry").style.display = "none";
+      document.getElementById("stream-status").textContent = "";
+
       document.getElementById("stream-modal").classList.remove("open");
     }
+
+    // ==========================================
+    // VIDEO PLAYER STATUS AND CONNECTION EVENTS
+    // ==========================================
+
+    const streamPlayer = document.getElementById("stream-player");
+
+    streamPlayer.addEventListener("loadstart", () => {
+      if (!currentStreamUrl) return;
+
+      document.getElementById("stream-status").textContent =
+        "Connecting to the video server...";
+    });
+
+    streamPlayer.addEventListener("waiting", () => {
+      document.getElementById("stream-status").textContent =
+        "Your connection is slow. Buffering video, please wait...";
+    });
+
+    streamPlayer.addEventListener("stalled", () => {
+      document.getElementById("stream-status").textContent =
+        "Video loading has paused. Your connection may be interrupted.";
+    });
+
+    streamPlayer.addEventListener("canplay", () => {
+      document.getElementById("stream-status").textContent =
+        "Video ready.";
+    });
+
+    streamPlayer.addEventListener("playing", () => {
+      document.getElementById("stream-status").textContent =
+        "Playing film.";
+
+      document.getElementById("stream-retry").style.display = "none";
+    });
+
+    streamPlayer.addEventListener("error", () => {
+      if (!currentStreamUrl) return;
+
+      document.getElementById("stream-status").textContent =
+        "The film could not be loaded. Check your internet connection and try again.";
+
+      document.getElementById("stream-retry").style.display =
+        "inline-block";
+    });
+
+    window.addEventListener("offline", () => {
+      if (!currentStreamUrl) return;
+
+      document.getElementById("stream-status").textContent =
+        "Your internet connection has been interrupted. Reconnect and retry.";
+    });
+
+    window.addEventListener("online", () => {
+      if (!currentStreamUrl) return;
+
+      document.getElementById("stream-status").textContent =
+        "Connection restored. You can retry loading your film.";
+
+      document.getElementById("stream-retry").style.display =
+        "inline-block";
+    });
+
+    // ==========================================
+    // MOVIE CATALOGUE AND PAYMENT RETURN HANDLING
+    // ==========================================
 
     async function loadCatalog() {
       const grid = document.getElementById("movie-grid");
