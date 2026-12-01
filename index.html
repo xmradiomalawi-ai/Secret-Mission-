@@ -1,10 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BT VIDEO — Rent Malawian Movies</title>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.44.0/dist/umd/supabase.js"></script>
 
   <style>
@@ -217,11 +217,6 @@
       color: #4b5563;
       line-height: 1.5;
     }
-
-    .retry-btn {
-      display: none;
-      margin-top: 12px;
-    }
   </style>
 </head>
 
@@ -238,11 +233,24 @@
   </div>
 
   <!-- Protected Stream Modal -->
-  <div id="stream-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stream-modal-title">
+  <div
+    id="stream-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="stream-modal-title"
+  >
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="stream-modal-title" class="modal-title">Now Playing</h2>
-        <button type="button" class="close-btn" onclick="closeStreamModal()">Close</button>
+
+        <button
+          type="button"
+          class="close-btn"
+          onclick="closeStreamModal()"
+        >
+          Close
+        </button>
       </div>
 
       <video
@@ -250,28 +258,18 @@
         class="modal-video"
         controls
         playsinline
-        preload="metadata"
       ></video>
 
       <p id="stream-status" class="modal-status" aria-live="polite">
         Verifying payment...
       </p>
-
-      <button
-        type="button"
-        id="stream-retry"
-        class="close-btn retry-btn"
-        onclick="retryStream()"
-      >
-        Retry loading
-      </button>
     </div>
   </div>
 
   <script>
     const SUPABASE_URL = "https://aqyypmswkyffnpsmqfwm.supabase.co";
 
-    // This is the exact anon key from your original index.html.
+    // Existing Supabase anon key — unchanged.
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFxeXlwbXN3a3lmZm5wc21xZndtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNDQ1MDUsImV4cCI6MjA5ODkyMDUwNX0.-0BF0z0l2aLF4nLc5qUWlAV7ypfwlGnMAtnX3--rEKo";
 
     const WORKER_BASE_URL = "https://paychangu-webhook.xmradiomalawi.workers.dev";
@@ -280,7 +278,6 @@
 
     let supabaseClient = null;
     let moviesCache = [];
-    let currentStreamUrl = null;
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -305,6 +302,10 @@
 
       return `RENT MOVIE : K${escapeHtml(price)}`;
     }
+
+    // ==========================================
+    // TEST CHECKOUT
+    // ==========================================
 
     async function startTestCheckout(movieId) {
       if (!movieId) {
@@ -333,7 +334,9 @@
         try {
           result = JSON.parse(responseText);
         } catch (error) {
-          throw new Error("The Worker returned an unexpected response: " + responseText);
+          throw new Error(
+            "The Worker returned an unexpected response: " + responseText
+          );
         }
 
         if (!response.ok || !result.checkout_url) {
@@ -348,15 +351,25 @@
 
       } catch (error) {
         console.error("Checkout error:", error);
-        alert(error.message || "Unable to start payment. Please try again.");
+
+        alert(
+          error.message ||
+          "Unable to start payment. Please try again."
+        );
       }
     }
+
+    // ==========================================
+    // MOVIE CATALOGUE DISPLAY
+    // ==========================================
 
     function renderMovies(items) {
       const grid = document.getElementById("movie-grid");
 
       if (!items || items.length === 0) {
-        grid.innerHTML = `<li class="status-text">No movies available yet.</li>`;
+        grid.innerHTML = `
+          <li class="status-text">No movies available yet.</li>
+        `;
         return;
       }
 
@@ -365,7 +378,8 @@
         const genre = escapeHtml(movie.Genre || "");
         const language = escapeHtml(movie.Language || "");
 
-        const metaText = [genre, language].filter(Boolean).join(" • ") || "Film";
+        const metaText =
+          [genre, language].filter(Boolean).join(" • ") || "Film";
 
         const rentLabel = formatRentButton(movie.rent_price);
 
@@ -427,32 +441,8 @@
     }
 
     // ==========================================
-    // VIDEO STREAMING AND CUSTOMER EXPERIENCE
+    // ORIGINAL VIDEO STREAMING METHOD
     // ==========================================
-
-    function loadStreamSource() {
-      const player = document.getElementById("stream-player");
-      const statusEl = document.getElementById("stream-status");
-      const retryBtn = document.getElementById("stream-retry");
-
-      if (!currentStreamUrl) return;
-
-      retryBtn.style.display = "none";
-      statusEl.textContent = "Connecting to the video server...";
-
-      player.src = currentStreamUrl;
-      player.load();
-
-      player.play().catch((error) => {
-        if (error.name === "NotAllowedError") {
-          statusEl.textContent =
-            "Your film is ready. Press play to start watching.";
-        } else if (error.name !== "AbortError") {
-          statusEl.textContent =
-            "Waiting for video data. Please wait or try again.";
-        }
-      });
-    }
 
     function openStreamModal(movie, txRef, paymentMode = "live") {
       if (!movie || !txRef) return;
@@ -461,6 +451,7 @@
         movie.title || "Now Playing";
 
       const statusEl = document.getElementById("stream-status");
+      const player = document.getElementById("stream-player");
 
       const streamUrl = new URL(STREAM_ENDPOINT);
 
@@ -471,17 +462,23 @@
         streamUrl.searchParams.set("payment_mode", "test");
       }
 
-      currentStreamUrl = streamUrl.toString();
+      statusEl.textContent = "Verifying payment and loading stream.";
 
-      statusEl.textContent = "Connecting to the video server.";
+      player.src = streamUrl.toString();
+      player.load();
 
       document.getElementById("stream-modal").classList.add("open");
 
-      loadStreamSource();
-    }
+      player.play().then(() => {
+        statusEl.textContent = "Playing stream.";
+      }).catch(() => {
+        statusEl.textContent = "Stream ready — press play to start.";
+      });
 
-    function retryStream() {
-      loadStreamSource();
+      player.addEventListener("error", () => {
+        statusEl.textContent =
+          "Unable to load the film. Payment verification may have failed.";
+      }, { once: true });
     }
 
     function closeStreamModal() {
@@ -491,75 +488,8 @@
       player.removeAttribute("src");
       player.load();
 
-      currentStreamUrl = null;
-
-      document.getElementById("stream-retry").style.display = "none";
-      document.getElementById("stream-status").textContent = "";
-
       document.getElementById("stream-modal").classList.remove("open");
     }
-
-    // ==========================================
-    // VIDEO PLAYER STATUS AND CONNECTION EVENTS
-    // ==========================================
-
-    const streamPlayer = document.getElementById("stream-player");
-
-    streamPlayer.addEventListener("loadstart", () => {
-      if (!currentStreamUrl) return;
-
-      document.getElementById("stream-status").textContent =
-        "Connecting to the video server...";
-    });
-
-    streamPlayer.addEventListener("waiting", () => {
-      document.getElementById("stream-status").textContent =
-        "Your connection is slow. Buffering video, please wait...";
-    });
-
-    streamPlayer.addEventListener("stalled", () => {
-      document.getElementById("stream-status").textContent =
-        "Video loading has paused. Your connection may be interrupted.";
-    });
-
-    streamPlayer.addEventListener("canplay", () => {
-      document.getElementById("stream-status").textContent =
-        "Video ready.";
-    });
-
-    streamPlayer.addEventListener("playing", () => {
-      document.getElementById("stream-status").textContent =
-        "Playing film.";
-
-      document.getElementById("stream-retry").style.display = "none";
-    });
-
-    streamPlayer.addEventListener("error", () => {
-      if (!currentStreamUrl) return;
-
-      document.getElementById("stream-status").textContent =
-        "The film could not be loaded. Check your internet connection and try again.";
-
-      document.getElementById("stream-retry").style.display =
-        "inline-block";
-    });
-
-    window.addEventListener("offline", () => {
-      if (!currentStreamUrl) return;
-
-      document.getElementById("stream-status").textContent =
-        "Your internet connection has been interrupted. Reconnect and retry.";
-    });
-
-    window.addEventListener("online", () => {
-      if (!currentStreamUrl) return;
-
-      document.getElementById("stream-status").textContent =
-        "Connection restored. You can retry loading your film.";
-
-      document.getElementById("stream-retry").style.display =
-        "inline-block";
-    });
 
     // ==========================================
     // MOVIE CATALOGUE AND PAYMENT RETURN HANDLING
@@ -572,7 +502,9 @@
         const lib = window.supabase || window.supabaseJS;
 
         if (!lib) {
-          throw new Error("Supabase SDK failed to load. Check the internet connection.");
+          throw new Error(
+            "Supabase SDK failed to load. Check the internet connection."
+          );
         }
 
         supabaseClient = lib.createClient(
@@ -623,7 +555,9 @@
           returnStatus &&
           !["success", "successful"].includes(returnStatus)
         ) {
-          alert("The test payment was not completed. No film has been unlocked.");
+          alert(
+            "The test payment was not completed. No film has been unlocked."
+          );
           return;
         }
 
