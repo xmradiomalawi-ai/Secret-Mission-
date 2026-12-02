@@ -36,6 +36,29 @@
       letter-spacing: -0.02em;
     }
 
+    /* Blue dot above the "I" in BT VIDEO.
+       Tweak these three values to resize or move the dot. */
+    .logo-i {
+      --dot-size: 0.27em;
+      --dot-gap: -0.18em;
+      --dot-color: #0066ff;
+      position: relative;
+      display: inline-block;
+      line-height: 1;
+    }
+
+    .logo-i::after {
+      content: "";
+      position: absolute;
+      top: var(--dot-gap);
+      left: 50%;
+      width: var(--dot-size);
+      height: var(--dot-size);
+      border-radius: 50%;
+      background-color: var(--dot-color);
+      transform: translateX(-50%);
+    }
+
     .header p {
       margin: 0;
       font-size: 0.95rem;
@@ -223,7 +246,7 @@
 <body>
   <div class="container">
     <header class="header">
-      <h1>BT VIDEO</h1>
+      <h1 aria-label="BT VIDEO">BT V<span class="logo-i" aria-hidden="true">I</span>DEO</h1>
       <p>Rent Malawian Movies</p>
     </header>
 
