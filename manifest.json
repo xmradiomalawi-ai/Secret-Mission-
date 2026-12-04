@@ -1,21 +1,21 @@
 {
-  "short_name": "XM STUDIO",
-  "name": "XM STUDIO - Stream & Rent",
+  "short_name": "BT VIDEO",
+  "name": "BT VIDEO - Rent Malawian Movies",
   "icons": [
     {
-      "src": "apple-touch-icon.png",
+      "src": "/bt-video-logo.PNG",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "apple-touch-icon.png",
+      "src": "/bt-video-logo.PNG",
       "type": "image/png",
       "sizes": "512x512"
     }
   ],
   "start_url": "/",
   "background_color": "#0c0c0e",
-  "theme_color": "#dc2626",
+  "theme_color": "#2563eb",
   "display": "standalone",
   "orientation": "portrait"
 }
